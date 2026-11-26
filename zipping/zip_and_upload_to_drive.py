@@ -1,7 +1,7 @@
 """
 zip_and_upload_to_drive.py
 
-Zips the rebuilt dataset_classification folder and uploads it to Google
+Zips the rebuilt dataset_classification_grouped folder and uploads it to Google
 Drive via the Drive API (no Google Drive for Desktop / sync folder
 needed).
 
@@ -34,7 +34,7 @@ WHAT THIS SCRIPT DOES
    creating a duplicate copy on every run.
 
 This lands the file at the same Drive location train_model_colab.py's
-DRIVE_ZIP_PATH already expects ("MyDrive/CropShield/dataset_classification.zip")
+DRIVE_ZIP_PATH already expects ("MyDrive/CropShield/dataset_classification_grouped.zip")
 -- no changes needed there if DRIVE_FOLDER_NAME below is left as "CropShield".
 """
 
@@ -49,8 +49,8 @@ from pydrive2.drive import GoogleDrive
 # CONFIG
 # ---------------------------------------------------------------------------
 
-DATASET_PATH = Path(r"C:\Users\Certified_loner\Desktop\projects\CropShield\CropShield Data\dataset_classification")
-ZIP_PATH = DATASET_PATH.with_suffix(".zip")  # ...\dataset_classification.zip
+DATASET_PATH = Path(r"C:\Users\Certified_loner\Desktop\projects\CropShield\CropShield Data\dataset_classification_grouped")
+ZIP_PATH = DATASET_PATH.with_suffix(".zip")  # ...\dataset_classification_grouped.zip
 
 DRIVE_FOLDER_NAME = "CropShield"
 

@@ -8,6 +8,9 @@
 !/tools/
 !/zipping/
 !/export/
+!/docs/
+/docs/*
+!/docs/*.md
 
 # The Flutter app is its own repo (github.com/ano-tha-vibecoder/CropShield).
 /app/

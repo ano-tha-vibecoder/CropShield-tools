@@ -79,8 +79,8 @@ if IN_COLAB:
             print("[ERROR] Drive not mounted. Please mount it first in a cell.")
             IN_COLAB = False
 
-    # Adjust to wherever you uploaded dataset_classification.zip in Drive.
-    DRIVE_ZIP_PATH = "/content/drive/MyDrive/CropShield/dataset_classification.zip"
+    # Where zipping/zip_and_upload_to_drive.py puts the zip.
+    DRIVE_ZIP_PATH = "/content/drive/MyDrive/CropShield/dataset_classification_grouped.zip"
     LOCAL_EXTRACT_ROOT = "/content/CropShield Data"
 
     import zipfile
@@ -232,9 +232,9 @@ tf.random.set_seed(SEED)
 # =====================================================
 
 if IN_COLAB:
-    DATASET_PATH = os.path.join(LOCAL_EXTRACT_ROOT, "dataset_classification")
+    DATASET_PATH = os.path.join(LOCAL_EXTRACT_ROOT, "dataset_classification_grouped")
 else:
-    DATASET_PATH = r"C:\Users\Certified_loner\Desktop\projects\CropShield\CropShield Data\dataset_classification"
+    DATASET_PATH = r"C:\Users\Certified_loner\Desktop\projects\CropShield\CropShield Data\dataset_classification_grouped"
 
 TRAIN_DIR = os.path.join(DATASET_PATH, "train")
 VAL_DIR   = os.path.join(DATASET_PATH, "val")
@@ -246,7 +246,10 @@ TEST_DIR  = os.path.join(DATASET_PATH, "test")
 # to know which one actually helped bean_rust/bean_angular_leaf_spot,
 # that requires the separate 96px+merge-only run (a different RUN_NAME,
 # not overwritten by this one) as a comparison point.
-RUN_NAME = "23class_128px_fullaug_beanmerge_v1"
+# 2026-11: first run on the source-grouped split (build_dataset.py fix 3).
+# Same model and settings as 23class_128px_fullaug_beanmerge_v1, so a change
+# in test accuracy comes from removing the leak, not from the model.
+RUN_NAME = "23class_128px_fullaug_grouped_v1"
 
 MODEL_DIR  = os.path.join("models",  RUN_NAME)
 OUTPUT_DIR = os.path.join("outputs", RUN_NAME)
