@@ -1,0 +1,69 @@
+[1] numpy bilinear vs tf.image.resize: max abs diff 0.00000 (need < 0.01)
+[2] Keras vs FP32 TFLite (500 imgs): top-1 agreement 1.0000, max gap 0.0000 -> PASS
+
+[3] Test accuracy: fp32 0.9524, fp16 0.9527, int8 0.9425
+class                                 fp32    fp16    int8
+bean_angular_leaf_spot               92.57   92.57   92.36
+bean_healthy                         97.94   97.94   96.33
+bean_rust                            78.68   78.46   80.17
+maize_healthy                        97.73   97.73   93.94
+maize_leaf_blight_or_spot            89.14   89.23   89.43
+maize_lethal_necrosis                97.53   97.53   92.78
+maize_rust                           99.36   99.36   99.58
+maize_streak_virus                   88.10   88.10   84.64
+pepperbell_bacterial_spot           100.00  100.00   99.33
+pepperbell_healthy                  100.00  100.00   98.65
+potato_early_blight                 100.00  100.00   99.01
+potato_healthy                      100.00  100.00   99.73
+potato_late_blight                   99.61   99.61   99.81
+tomato_bacterial_spot                99.69   99.69   98.75
+tomato_early_blight                  94.00   94.00   91.33
+tomato_healthy                       99.58   99.58   98.33
+tomato_late_blight                   97.21   97.21   96.17
+tomato_leaf_mold                     93.71   93.71   93.01
+tomato_mosaic_virus                  98.21   98.21   98.21
+tomato_septoria_leaf_spot            96.62   96.62   95.49
+tomato_spider_mites                  97.22   96.83   99.21
+tomato_target_spot                   93.84   95.26   91.00
+tomato_yellow_leaf_curl_virus        99.38   99.38   99.38
+FP16 top-1 agreement with FP32: 0.9986 (need >= 0.995) -> ACCEPT
+INT8 worst class recall drop 4.74 pts (maize_lethal_necrosis); bean drops -1.49 / 0.21 -> REJECT
+Ship variant: fp16  (smallest that passes)
+
+[4] Diseased called healthy (raw top-1, whole-model argmax), per crop, shipped variant:
+  bean         43/940 = 4.57%
+  maize        47/2509 = 1.87%
+  pepperbell   0/150 = 0.00%
+  potato       2/1021 = 0.20%
+  tomato       1/2167 = 0.05%
+
+Golden set: 184 images in export\golden
+Push to the phone: adb push export/golden /sdcard/Android/data/zw.cropshield.cropshield/files/golden
+
+[calibration] val (8569 images), variant fp16
+ECE before 0.0221, after T=1.6: 0.0054
+thresholds: high 0.3 (covers 100.0% of disease calls), low 0.3, healthy_high 0.92 (covers 85.6% of healthy calls)
+bands: high 96.8%, medium 3.2%, low 0.0%
+accuracy of non-Low results: 0.9483
+diseased shown as plain Healthy: 0.84% (provisional gate <= 2%)
+
+[calibration] test_probs.npz half A (4288 images), variant fp16; report on 4289 images
+ECE before 0.0149, after T=1.5: 0.0110
+thresholds: high 0.7 (covers 94.2% of disease calls), low 0.6499999999999999, healthy_high 0.94 (covers 87.2% of healthy calls)
+bands: high 92.0%, medium 3.5%, low 4.5%
+accuracy of non-Low results: 0.9675
+diseased shown as plain Healthy: 0.68% (provisional gate <= 2%)
+
+[calibration] test_probs.npz half A (4288 images), variant fp16; report on 4289 images
+ECE before 0.0149, after T=1.5: 0.0110
+thresholds: high 0.7 (covers 94.2% of disease calls), low 0.65, healthy_high 0.94 (covers 87.2% of healthy calls)
+bands: high 92.0%, medium 3.5%, low 4.5%
+accuracy of non-Low results: 0.9675
+diseased shown as plain Healthy: 0.68% (provisional gate <= 2%)
+
+[calibration] test_probs.npz half A (2806 images, train look-alikes removed), variant fp16; report on 2806 images
+ECE before 0.0235, after T=1.6: 0.0110
+thresholds: high 0.78 (covers 88.3% of disease calls), low 0.73, healthy_high 0.95 (covers 80.1% of healthy calls)
+bands: high 87.1%, medium 4.1%, low 8.9%
+accuracy of non-Low results: 0.9707
+diseased shown as plain Healthy: 0.66% (provisional gate <= 2%)

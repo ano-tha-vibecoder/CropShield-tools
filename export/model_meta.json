@@ -1,0 +1,11 @@
+{
+  "model_version": "23class_128px_fullaug_beanmerge_v1_20261015",
+  "input_size": 128,
+  "input": "float32 RGB 0-255, NHWC [1,128,128,3]; normalisation is inside the model",
+  "num_classes": 23,
+  "variants": {
+    "fp32": "cropshield_fp32.tflite",
+    "fp16": "cropshield_fp16.tflite",
+    "int8": "cropshield_int8.tflite"
+  }
+}

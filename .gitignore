@@ -1,0 +1,30 @@
+# Training / data tools for CropShield. Track code and small text outputs
+# only: everything else is ignored by default.
+/*
+!/.gitignore
+!/README.md
+!/*.py
+!/class_distribution.csv
+!/tools/
+!/zipping/
+!/export/
+
+# The Flutter app is its own repo (github.com/ano-tha-vibecoder/CropShield).
+/app/
+
+# Secrets: Google Drive OAuth client and saved token.
+client_secrets.json
+mycreds.txt
+*.jks
+key.properties
+
+# Models, cached scores and golden images are rebuilt by the tools.
+/export/*
+!/export/labels.txt
+!/export/model_meta.json
+!/export/policy_config.json
+!/export/parity_report.txt
+!/export/leakage_report*.txt
+
+__pycache__/
+*.pyc
