@@ -58,10 +58,10 @@ from PIL import Image
 #    Reported test accuracy was 95.3%; on the clean part it was 94.0%.
 #
 #    Fixed by: pooling every source of a class first, joining files into
-#    groups (same UUID, same bytes, or a fingerprint within 4 bits; see
-#    tools/cropshield_common.py), dropping byte-identical copies, and
-#    splitting whole groups 70/15/15. Every file's group and split is
-#    written to split_manifest.csv for auditing.
+#    groups (same UUID, same bytes, or a fingerprint within 2 bits in any
+#    orientation; see tools/cropshield_common.py), dropping byte-identical
+#    copies, and splitting whole groups 70/15/15. Every file's group and
+#    split is written to split_manifest.csv for auditing.
 # ======================================================================
 
 import csv
@@ -204,6 +204,18 @@ KAGGLE_POTATO_CLASS_MAPPING = {
 # an absolute path and a misconfiguration here would otherwise silently
 # delete the wrong directory.
 # ======================================================
+
+# Two builds at once corrupt each other: the second one's wipe deletes
+# files the first is still writing. A crashed build leaves the lock behind;
+# delete it by hand once no build_dataset.py process is running.
+LOCK_PATH = OUTPUT_PATH + ".building"
+if os.path.exists(LOCK_PATH):
+    sys.exit(f"Another build seems to be running (found {LOCK_PATH}). "
+             f"If none is, delete that file and run again.")
+with open(LOCK_PATH, "w") as f:
+    f.write(str(os.getpid()))
+import atexit
+atexit.register(lambda: os.path.exists(LOCK_PATH) and os.remove(LOCK_PATH))
 
 if os.path.exists(OUTPUT_PATH):
     assert "dataset_classification" in OUTPUT_PATH, (
@@ -387,9 +399,11 @@ def group_files(entries):
         if m in by_md5:
             dupes.add(i)  # byte-identical: adds nothing but weight
         union(i, by_md5.setdefault(m, i))
-        hashes.append(cc.fingerprint(path))
+        hashes.append(cc.fingerprint(path, max_dim=MAX_DIM))
 
-    for i, near in enumerate(cc.near_copies(hashes)):
+    # One bit looser than check_leakage.py: grouping two look-alikes costs
+    # nothing, but a missed copy leaks across the split.
+    for i, near in enumerate(cc.near_copies(hashes, bits=cc.NEAR_COPY_BITS + 1)):
         for j in near:
             if j > i:
                 union(i, int(j))
@@ -444,6 +458,16 @@ with open(os.path.join(OUTPUT_PATH, "split_manifest.csv"), "w", newline="", enco
     w = csv.writer(f)
     w.writerow(["split", "class", "group", "source", "file", "raw_path"])
     w.writerows(sorted(manifest))
+
+# Last step: drop photos a source filed under two classes; their label
+# cannot be trusted (see tools/drop_label_conflicts.py).
+print("\n" + "=" * 50)
+print("Dropping photos filed under two classes")
+print("=" * 50)
+from drop_label_conflicts import drop_conflicts
+for rel in drop_conflicts(OUTPUT_PATH):
+    split_name, class_name = rel.split(os.sep)[:2]
+    summary[class_name][split_name] -= 1
 
 # ======================================================
 # SUMMARY

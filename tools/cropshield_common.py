@@ -274,7 +274,9 @@ def tflite_runner(model_path, threads=2):
 import re as _re
 
 SOURCE_UUID = _re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", _re.I)
-NEAR_COPY_BITS = 4
+# Measured on hand-labelled pairs: true copies (mirrors, re-shoots seconds
+# apart) were 0-1 bits apart, different leaves on the same background 3+.
+NEAR_COPY_BITS = 2
 
 
 def source_uuid(filename):
@@ -284,31 +286,69 @@ def source_uuid(filename):
     return m.group(0).lower() if m else None
 
 
-def fingerprint(path):
-    """64-bit dHash of the channel mean, minimised over the 8 flips and
-    90-degree turns, so flipped, rotated and channel-swapped copies match."""
+def fingerprint(path, max_dim=None):
+    """64-bit dHash of the channel mean for each of the 8 flips / 90-degree
+    turns (index 0 = as stored). Channel swaps leave the mean unchanged.
+
+    max_dim: shrink exactly as build_dataset.copy_files does first, so a raw
+    file and its dataset copy get (nearly) the same fingerprint."""
     from PIL import Image
     with Image.open(path) as im:
-        im.draft("RGB", (160, 160))  # fast JPEG decode at reduced size
+        if max_dim:
+            im = im.convert("RGB")
+            im.thumbnail((max_dim, max_dim), Image.LANCZOS)
+        else:
+            im.draft("RGB", (160, 160))  # fast JPEG decode at reduced size
         a = np.asarray(im.convert("RGB"), dtype=np.float32).mean(axis=2)
     small = np.asarray(Image.fromarray(a).resize((9, 9), Image.BILINEAR))
-    best = None
+    out = []
     for k in range(4):
         for flip in (False, True):
             v = np.rot90(small, k)
             if flip:
                 v = v[:, ::-1]
             bits = (v[:8, 1:] > v[:8, :-1]).flatten()
-            h = int("".join("1" if b else "0" for b in bits), 2)
-            best = h if best is None else min(best, h)
-    return best
+            out.append(int("".join("1" if b else "0" for b in bits), 2))
+    return tuple(out)
 
 
-def near_copies(hashes, queries=None, bits=NEAR_COPY_BITS):
-    """For each query fingerprint, the indices of `hashes` within `bits`
-    bits (all pairs within `hashes` when queries is None). Brute force in
-    numpy: the min-over-flips hash is too skewed for banded lookup."""
-    ref = np.asarray(hashes, dtype=np.uint64)
+def near_copies(fingerprints, queries=None, bits=NEAR_COPY_BITS):
+    """For each query fingerprint, the indices of `fingerprints` within
+    `bits` bits in any orientation (all pairs when queries is None).
+    Comparing against all 8 orientations, not one canonical hash, is what
+    keeps different leaves on the same white background apart."""
+    ref = np.asarray(fingerprints, dtype=np.uint64)          # (N, 8)
     qs = ref if queries is None else np.asarray(queries, dtype=np.uint64)
     for q in qs:
-        yield np.flatnonzero(np.bitwise_count(ref ^ q) <= bits)
+        d = np.bitwise_count(ref ^ q[0]).min(axis=1)
+        yield np.flatnonzero(d <= bits)
+
+
+# Second opinion for near_copies() matches. The 8x8 hash cannot tell apart
+# flat images (leaf close-ups, leaves on white paper): sampled 8x8 matches
+# across classes were all different photos. 16x16 separated the labelled
+# pairs: true copies <= 7.4% of bits apart, different leaves >= 14.5%
+# (one outlier at 4.7%).
+CONFIRM_FRACTION = 0.10
+
+
+def fine_fingerprint(path):
+    """256-bit dHash of the channel mean for each of the 8 orientations,
+    as a (8, 256) bool array (index 0 = as stored)."""
+    from PIL import Image
+    with Image.open(path) as im:
+        a = np.asarray(im.convert("RGB"), dtype=np.float32).mean(axis=2)
+    small = np.asarray(Image.fromarray(a).resize((17, 17), Image.BILINEAR))
+    out = []
+    for k in range(4):
+        for flip in (False, True):
+            v = np.rot90(small, k)
+            if flip:
+                v = v[:, ::-1]
+            out.append((v[:16, 1:] > v[:16, :-1]).flatten())
+    return np.array(out)
+
+
+def is_copy(fine_a, fine_b, fraction=CONFIRM_FRACTION):
+    """True when b, in some orientation, is within `fraction` of a."""
+    return (fine_a[0] ^ fine_b).sum(axis=1).min() / fine_a.shape[1] <= fraction

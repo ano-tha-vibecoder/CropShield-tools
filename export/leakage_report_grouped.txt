@@ -1,0 +1,11 @@
+val: 11/7966 (0.1%) have a copy in train  {'phash': 11}
+    maize_healthy                        5/  535
+    maize_rust                           5/  465
+    maize_streak_virus                   1/  410
+test: 5/7927 (0.1%) have a copy in train  {'phash': 5}
+    maize_healthy                        1/  504
+    maize_leaf_blight_or_spot            1/  836
+    maize_streak_virus                   2/  422
+    tomato_late_blight                   1/  285
+
+source UUIDs present in both val and test: 0

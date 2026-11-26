@@ -6,7 +6,8 @@ Two images count as the same source when any of these match:
     keep the source UUID: ..._new30degFlipTB, ..._newGGR, ...)
   * the file bytes (MD5)
   * a perceptual hash that ignores flips, 90-degree turns and channel
-    swaps (cropshield_common.fingerprint), within --hamming bits.
+    swaps (cropshield_common.fingerprint), within --hamming bits, confirmed
+    by a finer 16x16 hash (cropshield_common.is_copy).
 
 build_dataset.py groups files by the same rules, so a fresh build should
 report ~0%. --probs is optional (only for the old split's cached scores).
@@ -38,7 +39,7 @@ def main():
     ap.add_argument("--data", required=True)
     ap.add_argument("--probs", help="test_probs.npz from parity_check.py")
     ap.add_argument("--variant", default="fp16")
-    ap.add_argument("--hamming", type=int, default=4)
+    ap.add_argument("--hamming", type=int, default=cc.NEAR_COPY_BITS)
     ap.add_argument("--out", default="export/leakage_report.txt")
     args = ap.parse_args()
 
@@ -55,16 +56,27 @@ def main():
     train_uuid = {u for u, _, _ in feats["train"] if u}
     train_md5 = {m for _, m, _ in feats["train"]}
     train_hashes = [h for _, _, h in feats["train"]]
+    fine_cache = {}
+
+    def fine(path):
+        if path not in fine_cache:
+            fine_cache[path] = cc.fine_fingerprint(path)
+        return fine_cache[path]
+
+    def confirmed(query_path, hits):
+        """8x8 hits are candidates; a 16x16 comparison decides."""
+        q = fine(query_path)
+        return any(cc.is_copy(q, fine(items["train"][int(j)][0])) for j in hits)
     lines = []
     log = lambda s="": (print(s), lines.append(s))
     leaked = {}
     for s in ("val", "test"):
         flags, why = [], Counter()
         near = cc.near_copies(train_hashes, [h for _, _, h in feats[s]], bits=args.hamming)
-        for (u, m, _), hits in zip(feats[s], near):
+        for (path, _), (u, m, _), hits in zip(items[s], feats[s], near):
             r = ("uuid" if u and u in train_uuid else
                  "bytes" if m in train_md5 else
-                 "phash" if len(hits) else None)
+                 "phash" if len(hits) and confirmed(path, hits) else None)
             flags.append(r is not None)
             if r:
                 why[r] += 1
